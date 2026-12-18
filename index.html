@@ -32,16 +32,21 @@ const P = [
     blurb: 'Each step is a strongly typed module. Declare what it depends on and independent modules run in parallel. Turn on the flaky broker to see a retry.',
     code: '[DependsOn<BuildModule>]\npublic class TestModule : Module<CommandResult>\n{\n    protected override async Task<CommandResult?> ExecuteAsync(\n        IPipelineContext context, CancellationToken ct)\n    {\n        return await context.DotNet()\n            .Test(new DotNetTestOptions(), ct);\n    }\n}' },
   { id: 'relayer', name: 'Relayer', pkg: 'Relayer', tag: 'Messaging', h: 300,
-    blurb: 'Add retries and tracing to a .NET consumer while keeping your broker and its native client. Choose how often the handler fails, then send an order to see when it reaches the dead-letter topic.',
-    code: `consumer.Failures(new FailureOptions
+    blurb: 'Relayer lets .NET producers and consumers send and receive messages using your broker’s native client. Choose how often the handler fails, then send an order to see retries and dead-lettering in action.',
+    code: `kafka.Send<OrderPlaced>(ordersTopic);
+kafka.Consume(ordersTopic, consumer =>
 {
-    RetryDelays = [
-        TimeSpan.FromMilliseconds(100),
-        TimeSpan.FromMilliseconds(500)
-    ],
-    DeadLetterEndpoint = "orders.errors"
-});
-consumer.Handler<OrderPlacedHandler>();` },
+    consumer.Options.Group = billingGroup;
+    consumer.Failures(new FailureOptions
+    {
+        RetryDelays = [
+            TimeSpan.FromMilliseconds(100),
+            TimeSpan.FromMilliseconds(500)
+        ],
+        DeadLetterEndpoint = ordersTopic + ".errors"
+    });
+    consumer.Handler<OrderPlacedHandler>();
+});` },
   { id: 'dekaf', name: 'Dekaf', pkg: 'Dekaf', tag: 'Kafka client', h: 45,
     blurb: 'A Kafka client written in .NET, for .NET. Produce a burst, change the rate, or pause the consumer and watch lag build up per partition.',
     code: 'await using var producer = Kafka\n    .CreateProducer<string, Order>()\n    .WithBootstrapServers("localhost:9092")\n    .Build();\n\nawait producer.ProduceAsync("orders", order.Id, order);' },
