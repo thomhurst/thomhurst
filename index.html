@@ -4,83 +4,151 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tom Longhurst</title>
-<meta name="description" content="Open-source libraries for building, testing and running .NET: TUnit, ModularPipelines, Dekaf, Respire, Kevlar and BDTest.">
+<meta name="description" content="Open-source libraries for building, testing and running .NET: TUnit, ModularPipelines, Relayer, Dekaf, Respire, Kevlar and BDTest.">
 <meta property="og:title" content="Tom Longhurst">
 <meta property="og:description" content="Open-source libraries for building, testing and running .NET.">
 <meta property="og:url" content="https://tomlonghurst.dev/">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0b0d12">
+<meta name="theme-color" content="#090917">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2315181f'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='15' font-weight='800' fill='%23eef0f5' text-anchor='middle'%3ETL%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --ground: oklch(0.14 0.006 260);
-    --ink: oklch(0.95 0.006 260);
-    --mono: 'Martian Mono', ui-monospace, monospace;
-  }
-  body { margin: 0; background: var(--ground); color: var(--ink); -webkit-font-smoothing: antialiased; }
-  a { color: inherit; text-decoration: none; }
-  a:hover { opacity: .75; }
-  button { font-family: inherit; }
-  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-  input[type=range] { accent-color: currentColor; }
-  input::placeholder { color: oklch(0.55 0.01 90); }
-  noscript { display: block; padding: 40px; font-family: 'Schibsted Grotesk', sans-serif; }
-
-  .wrap { max-width: 1280px; margin: 0 auto; padding-left: 40px; padding-right: 40px; box-sizing: border-box; }
-  .stage { padding: 48px; }
-  .tile:hover { background: var(--hov) !important; }
-  .chip:hover { border-color: var(--acc) !important; }
-  .next:hover { color: var(--fg) !important; }
-
-  @media (max-width: 640px) {
-    .wrap { padding-left: 16px; padding-right: 16px; }
-    .stage { padding: 24px 16px; }
-    .demo { padding: 20px 16px !important; }
-  }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app"></div>
 <noscript><a href="https://github.com/thomhurst">Tom Longhurst on GitHub</a></noscript>
 
 <script type="module">
-import { html, render } from 'https://cdn.jsdelivr.net/npm/lit-html@3.1.4/+esm';
+import { html, svg, render } from 'https://cdn.jsdelivr.net/npm/lit-html@3.1.4/+esm';
 import { live } from 'https://cdn.jsdelivr.net/npm/lit-html@3.1.4/directives/live.js/+esm';
 
 const P = [
   { id: 'tunit', name: 'TUnit', pkg: 'TUnit', tag: 'Test framework', h: 150, docs: 'https://tunit.dev',
-    headline: 'Tests run in parallel by default. Opt out per test when you need to.',
-    blurb: 'A modern testing framework for .NET. Tests are discovered by source generators at compile time and work with Native AOT. Run the suite, then switch to [NotInParallel].',
+    blurb: 'A modern testing framework for .NET. Tests are discovered by source generators at compile time and work with Native AOT. Switch to sequential execution to see how [NotInParallel] affects run time.',
     code: '[Test]\n[Arguments(1, 2, 3)]\n[Arguments(2, 2, 4)]\npublic async Task Add(int a, int b, int expected)\n{\n    var result = Calculator.Add(a, b);\n\n    await Assert.That(result).IsEqualTo(expected);\n}' },
   { id: 'modularpipelines', name: 'ModularPipelines', pkg: 'ModularPipelines', tag: 'Pipelines in C#', h: 235,
-    headline: 'CI/CD pipelines written as C# modules, with dependencies the runner understands.',
-    blurb: 'Each step is a strongly-typed module. Declare what it depends on and independent modules run in parallel. Turn on the flaky broker to see a retry.',
+    blurb: 'Each step is a strongly typed module. Declare what it depends on and independent modules run in parallel. Turn on the flaky broker to see a retry.',
     code: '[DependsOn<BuildModule>]\npublic class TestModule : Module<CommandResult>\n{\n    protected override async Task<CommandResult?> ExecuteAsync(\n        IPipelineContext context, CancellationToken ct)\n    {\n        return await context.DotNet()\n            .Test(new DotNetTestOptions(), ct);\n    }\n}' },
+  { id: 'relayer', name: 'Relayer', pkg: 'Relayer', tag: 'Messaging', h: 300,
+    blurb: 'Add retries and tracing to a .NET consumer while keeping your broker and its native client. Choose how often the handler fails, then send an order to see when it reaches the dead-letter topic.',
+    code: `consumer.Failures(new FailureOptions
+{
+    RetryDelays = [
+        TimeSpan.FromMilliseconds(100),
+        TimeSpan.FromMilliseconds(500)
+    ],
+    DeadLetterEndpoint = "orders.errors"
+});
+consumer.Handler<OrderPlacedHandler>();` },
   { id: 'dekaf', name: 'Dekaf', pkg: 'Dekaf', tag: 'Kafka client', h: 45,
-    headline: 'Taking the Java out of Kafka.',
     blurb: 'A Kafka client written in .NET, for .NET. Produce a burst, change the rate, or pause the consumer and watch lag build up per partition.',
     code: 'await using var producer = Kafka\n    .CreateProducer<string, Order>()\n    .WithBootstrapServers("localhost:9092")\n    .Build();\n\nawait producer.ProduceAsync("orders", order.Id, order);' },
   { id: 'respire', name: 'Respire', pkg: 'Respire', tag: 'RESP client', h: 15,
-    headline: 'Redis replies come back as the .NET types you expected.',
-    blurb: 'A fast, modern RESP client for Redis, Valkey, KeyDB and other RESP-compatible servers. Run a command and see the typed reply; expiries count down in the keyspace.',
+    blurb: 'A fast, modern RESP client for Redis, Valkey, KeyDB and other RESP-compatible servers. Run a command and see the typed reply. Expiries count down in the keyspace.',
     code: 'await using var client = await RespireClient\n    .ConnectAsync("localhost:6379");\n\nawait client.SetAsync("session:42", "tom",\n    expiry: TimeSpan.FromSeconds(8));\n\nstring? name = await client.GetAsync("session:42");' },
   { id: 'kevlar', name: 'Kevlar', pkg: 'Kevlar', tag: 'Resilience', h: 85,
-    headline: 'Retries, circuit breakers and timeouts you can read top to bottom.',
     blurb: 'Fast, allocation-conscious resilience for .NET: retries, circuit breakers, timeouts, rate limiting, hedging and fallbacks in one fluent API. Raise the failure rate to trip the breaker.',
     code: 'var shield = Shield\n    .Timeout(TimeSpan.FromSeconds(2))\n    .Retry(2)\n    .CircuitBreaker();\n\nvar order = await shield.ExecuteAsync(\n    ct => orders.GetAsync(id, ct));' },
   { id: 'bdtest', name: 'BDTest', pkg: 'BDTest', tag: 'BDD testing', h: 335,
-    headline: 'Given / When / Then in plain C#, reported in plain English.',
     blurb: 'Behaviour-driven testing for .NET. Steps are ordinary methods and the report reads like the spec. Introduce a bug to see how a failure is reported.',
     code: '[Test]\npublic async Task Checkout_applies_discount()\n{\n    await Given(() => ABasketWith(3, "items"))\n        .When(() => TheDiscountCodeIsApplied("TEN"))\n        .Then(() => TheTotalIsReducedBy(10))\n        .BDTestAsync();\n}' },
 ];
 P.forEach(p => { p.repo = p.name; p.url = 'https://github.com/thomhurst/' + p.repo; p.docs = p.docs || 'https://' + p.id + '.tomlonghurst.dev/'; });
 
-// Midnight look: dark page ground, each project's stage tinted by its hue.
-const PG = { ground: 'oklch(0.14 0.006 260)', ink: 'oklch(0.95 0.006 260)', muted: 'oklch(0.66 0.01 260)', tile: 'oklch(0.185 0.008 260)', tileHover: 'oklch(0.22 0.01 260)', tileFg: 'oklch(0.9 0.006 260)', ring: 'transparent', stageBorder: 'transparent' };
-const theme = h => ({ bg: `oklch(0.2 0.018 ${h})`, panel: `oklch(0.15 0.015 ${h})`, line: `oklch(0.33 0.02 ${h})`, accent: `oklch(0.76 0.14 ${h})`, accentDim: `oklch(0.76 0.14 ${h} / .45)`, fg: 'oklch(0.95 0.008 90)', fg2: 'oklch(0.82 0.01 90)', muted: 'oklch(0.66 0.01 90)' });
+const paths = {
+  star:'M12 2l3 6.5 7 1-5 5 1 7-6-3.4-6 3.4 1-7-5-5 7-1z',
+  download:'M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5',
+  heart:'M12 21 3 12C-3 4 7 0 12 7c5-7 15-3 9 5z',
+  box:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+  github:'M9 22v-3c-5 1-4-2-6-3m12 6v-4c0-1-.3-1.6-1-2 3-.4 6-1.5 6-6 0-1.5-.5-2.5-1.4-3.5.4-1 .4-2.5 0-3.5-1.2 0-2.8.6-4 1.5a12 12 0 0 0-5.2 0C8.2 3.6 6.6 3 5.4 3c-.4 1-.4 2.5 0 3.5C4.5 7.5 4 8.5 4 10c0 4.5 3 5.6 6 6-.7.4-1 1-1 2v1',
+  left:'M20 12H4m7-7-7 7 7 7', right:'M4 12h16m-7-7 7 7-7 7', external:'M5 19 19 5M6 5h13v13',
+  tunit:'M9 3h6M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8',
+  modularpipelines:'M2 3h6v6H2zM16 15h6v6h-6zM8 6h9q2 0 2 2v3M5 13v3q0 2 2 2h9',
+  relayer:'M2 7h18l-4-4m6 14H4l4 4M6 11l-4-4m16 6 4 4',
+  dekaf:'M3 9h15v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM18 10h1a3 3 0 0 1 0 6h-1M6 2v3m5-3v3m5-3v3',
+  respire:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  kevlar:'M12 2 3 6c0 9 3 13 9 16 6-3 9-7 9-16zM8 12l3 3 5-6',
+  bdtest:'M3 3h18v14H9l-6 5zM8 8h8m-8 4h5',
+  play:'M5 3v18l15-9z', code:'M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16'
+}
+const icon = name => html`<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=${paths[name]}></path></svg>`
+
+// Coordinates mark the centres of the chip bases on the isometric grid.
+const layout = {
+  tunit: [198, 84, 'L356 176 198 84'],
+  modularpipelines: [442, 84, 'L284 176 442 84'],
+  relayer: [562, 206, 'L435 132 562 206'],
+  dekaf: [494, 323, 'L294 212 494 323'],
+  respire: [320, 370, 'L379 230 287 282 347 316 302 342 320 352V370'],
+  kevlar: [146, 323, 'L346 212 146 323'],
+  bdtest: [78, 206, 'L205 132 78 206']
+}
+
+function chip(project) {
+  return html`
+    <svg class="chip-art" viewBox="-56 -50 112 94" aria-hidden="true" fill="currentColor">
+      <path d="M-51 8 0-21 51 8V15L0 44-51 15Z" fill="#080817"/>
+      <path d="M-51 8 0-21 51 8 0 37Z" fill="#1a1931" stroke="currentColor" stroke-opacity=".55"/>
+      <path d="M-45 0V8L0 34 45 8V0" opacity=".8"/>
+      <path d="M-48-15V2Q-48 5-45 7L-4 30Q0 32 4 30L45 7Q48 5 48 2V-15" fill="#111127"/>
+      <path d="M-48-15V2Q-48 5-45 7L0 32V10" opacity=".19"/>
+      <path d="M48-15V2Q48 5 45 7L0 32V10" opacity=".09"/>
+      <path class="face" d="M-45-18-4-41Q0-43 4-41L45-18Q51-15 45-11L4 12Q0 14-4 12L-45-11Q-51-15-45-18Z" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M-38-15 0-36 38-15 0 6Z" fill="none" stroke="currentColor" stroke-opacity=".25"/>
+      <path d="M26 5v5l3-2V3zm6-3v5l3-2V0zm6-3v5l3-2v-5z"/>
+      ${project ? svg`
+        <path d=${paths[project.id]} transform="translate(-15,-29) scale(1.25,1.15)" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      ` : svg`<text y="-9" text-anchor="middle" fill="white" font-size="18" font-weight="800" letter-spacing="-1">.NET</text>`}
+    </svg>`
+}
+
+function projectMap(projects, open) {
+  return html`
+    <div class="map" role="group" aria-label=".NET project map">
+      <svg class="board" viewBox="0 0 640 430" aria-hidden="true" fill="none">
+        <defs>
+          <pattern id="grid" width="76" height="44" patternUnits="userSpaceOnUse">
+            <path d="M0 0 76 44M0 44 76 0" stroke="#9a85fd" stroke-opacity=".19" stroke-width=".8"/>
+            <circle cx="38" cy="22" r="1.6" fill="#9683d5" opacity=".48"/>
+          </pattern>
+          <radialGradient id="fade">
+            <stop offset="45%" stop-color="white"/><stop offset="100%" stop-color="black"/>
+          </radialGradient>
+          <mask id="edge"><ellipse cx="320" cy="215" rx="405" ry="274" fill="url(#fade)"/></mask>
+        </defs>
+        <g mask="url(#edge)">
+          <rect x="-90" y="-64" width="820" height="558" fill="url(#grid)"/>
+          <g stroke="#8076e8" stroke-width="1.4" opacity=".45">
+            <path d="M-50 195 130 91 80 62M-50 180 115 85 70 59M55 370 100 344 40 309 136 254M690 230 510 334 573 370M690 245 530 337 592 373M538 110 604 72 570 52M262 7 320 40 377 7"/>
+            <path d="M129 381 221 328 281 363 192 414M375 407 443 368 395 340"/>
+          </g>
+        </g>
+        ${projects.map((p,i) => svg`
+          <g class="route" data-active=${p.on} style="color:${p.accent};--delay:-${i*.47}s">
+            <path d=${'M320 197 '+layout[p.id][2]} />
+            <path class="packet" d=${'M320 197 '+layout[p.id][2]} pathLength="100"/>
+          </g>`)}
+      </svg>
+      <div class="hub" aria-hidden="true">${chip()}</div>
+      ${projects.map(p => {
+        const [x,y] = layout[p.id]
+        return html`
+          <button class="node ${y < 100 ? 'upper' : ''}" style="left:${x/640*100}%;top:${y/430*100}%;--accent:${p.accent}"
+            aria-pressed=${p.on} aria-controls="stage" aria-label=${p.name + ', ' + p.tag} @click=${() => open(p.id)}>
+            ${chip(p)}
+            <span class="caption">${p.name}</span>
+            <span class="hint">${p.tag}</span>
+          </button>`
+      })}
+    </div>`
+}
+
+const theme = h => ({
+  bg: '#10101f', panel: '#171729', line: '#302f47', accent: `oklch(0.8 0.14 ${h})`,
+  accentDim: `oklch(0.8 0.14 ${h} / .45)`, fg: '#faf9ff', fg2: '#ceccdf', muted: '#aaa9c2'
+})
 
 const fmt = n => n == null ? '—' : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'k' : String(n);
 const sec = ms => (ms / 1000).toFixed(1) + 's';
@@ -121,8 +189,9 @@ const BDFLAT = BD.flatMap((s, si) => s.steps.map((st, i) => ({ si, i })));
 
 class Portfolio {
   state = {
-    sel: P.some(p => p.id === ls.get('tl-portfolio-sel')) ? ls.get('tl-portfolio-sel') : 'tunit',
-    gh: {}, ng: {}, statsStatus: 'loading', copied: false,
+    sel: P.find(p => p.id === location.hash.slice(1))?.id || P.find(p => p.id === ls.get('tl-portfolio-sel'))?.id || 'tunit',
+    failures: 1, attempt: 0, code: false,
+    gh: {}, ng: {}, copied: false,
     tuMode: 'par', tuT: 0, tuRun: false,
     pst: idlePipe(), plog: [{ t: '> ready', c: 'muted' }], pRunning: false, flaky: true, pNow: 0,
     dkMsgs: [], dkProd: [0, 0, 0], dkCons: [0, 0, 0], dkRate: 6, dkPaused: false, dkNow: Date.now(),
@@ -135,6 +204,7 @@ class Portfolio {
   constructor(root) {
     this.root = root;
     this.render();
+    this.revealTab();
     this.loadStats();
     this.int = setInterval(() => this.tick(), 50);
     this.autostart(this.state.sel);
@@ -148,22 +218,43 @@ class Portfolio {
   async loadStats() {
     const key = 'tl-portfolio-stats-v1';
     let gh = {}, ng = {};
-    try { const c = JSON.parse(ls.get(key) || 'null'); if (c && Date.now() - c.t < 3600e3) { gh = c.gh || {}; ng = c.ng || {}; if (P.every(p => gh[p.id] != null && ng[p.id] != null)) return this.setState({ gh, ng, statsStatus: 'live' }); } } catch (e) {}
+    try { const c = JSON.parse(ls.get(key) || 'null'); if (c && Date.now() - c.t < 3600e3) { gh = c.gh || {}; ng = c.ng || {}; if (P.every(p => gh[p.id] != null && ng[p.id] != null)) return this.setState({ gh, ng }); } } catch (e) {}
     await Promise.all(P.map(async p => {
       if (gh[p.id] == null) try { const r = await fetch('https://api.github.com/repos/thomhurst/' + p.repo); if (r.ok) gh[p.id] = (await r.json()).stargazers_count; } catch (e) {}
       if (ng[p.id] == null) try { const r = await fetch('https://azuresearch-usnc.nuget.org/query?q=packageid:' + p.pkg + '&prerelease=true&take=1'); if (r.ok) { const j = await r.json(); if (j.data && j.data[0]) ng[p.id] = j.data[0].totalDownloads; } } catch (e) {}
     }));
     const ok = Object.keys(gh).length + Object.keys(ng).length > 0;
-    this.setState({ gh, ng, statsStatus: ok ? 'live' : 'error' });
+    this.setState({ gh, ng });
     if (ok) ls.set(key, JSON.stringify({ t: Date.now(), gh, ng }));
     if (P.some(p => gh[p.id] == null || ng[p.id] == null) && !this.statsRetried) { this.statsRetried = true; setTimeout(() => this.loadStats(), 4000); }
   }
 
-  select(id) {
-    this.setState({ sel: id, copied: false });
-    ls.set('tl-portfolio-sel', id);
-    this.autostart(id);
+  revealTab(focus = false) {
+    const tab = this.root.querySelector('[aria-selected=true]')
+    const strip = tab.parentElement
+    strip.scrollLeft = tab.offsetLeft - strip.offsetLeft - (strip.clientWidth - tab.offsetWidth)/2
+    if (focus) tab.focus({ preventScroll: true })
   }
+  move(offset, focus = false) {
+    const index = P.findIndex(p => p.id === this.state.sel)
+    this.select(P[(index + offset + P.length) % P.length].id, focus)
+  }
+  tabKey = e => {
+    if (!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return
+    e.preventDefault()
+    if (e.key === 'Home') this.select(P[0].id, true)
+    else if (e.key === 'End') this.select(P.at(-1).id, true)
+    else this.move(e.key === 'ArrowLeft' ? -1 : 1, true)
+  }
+  select(id, focus = false) {
+    if (id === this.state.sel) return
+    this.setState({ sel: id, copied: false, code: false, attempt: 0 })
+    history.replaceState(null, '', '#' + id)
+    ls.set('tl-portfolio-sel', id)
+    queueMicrotask(() => this.revealTab(focus))
+    this.autostart(id)
+  }
+  sendOrder = () => this.setState({ attempt: 1, sentAt: Date.now() })
   autostart(id) {
     if (!autoplay) return;
     if (id === 'tunit') this.tuStart();
@@ -174,6 +265,10 @@ class Portfolio {
 
   tick() {
     const s = this.state, now = Date.now();
+    if (s.sel === 'relayer' && s.attempt && s.attempt <= s.failures && s.attempt < 3 &&
+        now - s.sentAt >= [100,500][s.attempt - 1]) {
+      this.setState({ attempt: s.attempt + 1, sentAt: now })
+    }
     if (s.sel === 'tunit' && s.tuRun) { const t = s.tuT + 100; this.setState({ tuT: Math.min(t, SPAN[s.tuMode]), tuRun: t < SPAN[s.tuMode] }); }
     if (s.sel === 'modularpipelines' && s.pRunning) this.pipeTick(now);
     if (s.sel === 'dekaf') this.dkTick(now);
@@ -262,15 +357,14 @@ class Portfolio {
   vals() {
     const s = this.state, cur0 = P.find(p => p.id === s.sel) || P[0];
     const stg = theme(cur0.h), acc = stg.accent;
-    const projects = P.map((p, i) => {
+    const projects = P.map(p => {
       const on = p.id === s.sel, t = theme(p.h);
-      return { ...p, on, num: String(i + 1).padStart(2, '0'), stars: fmt(s.gh[p.id]), dl: fmt(s.ng[p.id]), accent: t.accent,
-        tileBg: on ? t.bg : PG.tile, tileFg: on ? t.fg : PG.tileFg, tileHover: on ? t.bg : PG.tileHover, tileRing: on ? t.accent : PG.ring };
-    });
-    const ci = P.indexOf(cur0), cur = projects[ci], nxt = P[(ci + 1) % P.length];
-    const sum = o => { const v = Object.values(o); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+      return { ...p, on, stars: fmt(s.gh[p.id]), dl: fmt(s.ng[p.id]), accent: t.accent }
+    })
+    const cur = projects[P.indexOf(cur0)]
+    const sum = o => P.every(p => o[p.id] != null) ? P.reduce((total,p) => total + o[p.id], 0) : null
 
-    const mode = s.tuMode, t = s.tuT, dom = SPAN.seq;
+    const mode = s.tuMode, t = s.tuT, dom = SPAN[mode];
     const tuLanes = Array.from({ length: mode === 'par' ? 4 : 1 }, (_, l) => ({
       label: mode === 'par' ? 'worker ' + (l + 1) : 'sequential',
       blocks: SCH[mode].filter(b => b.lane === l && b.start < t).map(b => ({ n: b.n, left: (b.start / dom * 100) + '%', width: (Math.min(b.d, t - b.start) / dom * 100) + '%', bg: t >= b.start + b.d ? acc : stg.accentDim })),
@@ -287,7 +381,7 @@ class Portfolio {
     const byId = Object.fromEntries(PN.map(n => [n.id, n]));
     const pEdges = PN.flatMap(n => n.d.map(d => { const a = byId[d], x1 = a.x + 150, y1 = a.y + 35, x2 = n.x, y2 = n.y + 35, mx = (x1 + x2) / 2; return { d: `M${x1} ${y1} C${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`, color: s.pst[d].s === 'done' ? acc : stg.line }; }));
 
-    const dkMsgs = s.dkMsgs.map(m => { const age = s.dkNow - m.born, x = Math.max(0, Math.min(age / DUR, s.dkPaused ? 0.97 : 1)); return { key: m.key, off: m.off, left: `calc(${14 + x * 72}% - ${x * 40}px)`, top: m.p * 72 + 16, op: age < 0 ? 0 : 1 }; });
+    const dkMsgs = s.dkMsgs.map(m => { const age = s.dkNow - m.born, x = Math.max(0, Math.min(age / DUR, s.dkPaused ? 0.97 : 1)); return { key: m.key, off: m.off, left: `calc(${20 + x * 60}% - ${x * 40}px)`, top: m.p * 72 + 16, op: age < 0 ? 0 : 1 }; });
     const dkParts = [0, 1, 2].map(i => { const lag = s.dkProd[i] - s.dkCons[i]; return { i, top: i * 72, prod: s.dkProd[i], lag, lagColor: lag > 8 ? 'oklch(0.72 0.17 25)' : stg.fg2 }; });
 
     const rsKeys = Object.entries(s.rsStore).map(([k, e]) => ({ key: k, val: e.type === 'string' ? '"' + e.v + '"' : String(e.v), ttl: e.exp ? Math.max(0, (e.exp - s.rsNow) / 1000).toFixed(1) + 's' : 'no expiry', pct: e.exp ? Math.max(0, (e.exp - s.rsNow) / e.ttl * 100) + '%' : '100%' }));
@@ -318,9 +412,8 @@ class Portfolio {
     });
 
     return {
-      s, projects, cur, stg, acc, nxt,
+      s, projects, cur, stg, acc,
       totStars: fmt(sum(s.gh)), totDl: fmt(sum(s.ng)),
-      statsNote: s.statsStatus === 'live' ? 'live · GitHub + NuGet' : s.statsStatus === 'loading' ? 'fetching live stats…' : 'live stats unavailable',
       tuLanes, tuPassed: SCH[mode].filter(b => t >= b.start + b.d).length, tuTime: sec(t),
       tuParBg: mode === 'par' ? segOn.bg : segOff.bg, tuParFg: mode === 'par' ? segOn.fg : segOff.fg, tuSeqBg: mode === 'seq' ? segOn.bg : segOff.bg, tuSeqFg: mode === 'seq' ? segOn.fg : segOff.fg,
       C3, pNodes, pEdges, dkMsgs, dkParts, rsKeys, rsLog, rsChips, kvCells, kc: kvSt('closed'), ko: kvSt('open'), kh: kvSt('half'), bdScen,
@@ -336,8 +429,8 @@ class Portfolio {
       <div class="demo" style="border:1px solid ${stg.line};border-radius:12px;padding:28px;display:flex;flex-direction:column;gap:24px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
           <div style="display:flex;gap:6px;background:${stg.panel};padding:4px;border-radius:8px" role="group" aria-label="Execution mode">
-            <button aria-pressed=${s.tuMode === 'par'} @click=${() => this.setState({ tuMode: 'par', tuT: 0, tuRun: true })} style="border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font:500 12px ${mono};background:${v.tuParBg};color:${v.tuParFg}">Parallel (default)</button>
-            <button aria-pressed=${s.tuMode === 'seq'} @click=${() => this.setState({ tuMode: 'seq', tuT: 0, tuRun: true })} style="border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font:500 12px ${mono};background:${v.tuSeqBg};color:${v.tuSeqFg}">[NotInParallel]</button>
+            <button aria-pressed=${s.tuMode === 'par'} @click=${() => this.setState({ tuMode: 'par', tuT: 0, tuRun: true })} style="border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font:500 12px ${mono};background:${v.tuParBg};color:${v.tuParFg}">Parallel</button>
+            <button aria-pressed=${s.tuMode === 'seq'} @click=${() => this.setState({ tuMode: 'seq', tuT: 0, tuRun: true })} style="border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font:500 12px ${mono};background:${v.tuSeqBg};color:${v.tuSeqFg}">Sequential</button>
           </div>
           <button @click=${this.tuStart} style="${btnOutline};flex-shrink:0">${s.tuRun ? 'running…' : '↻ run again'}</button>
         </div>
@@ -352,7 +445,7 @@ class Portfolio {
         </div>
         <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font:400 12px ${mono};border-top:1px solid ${stg.line};padding-top:16px">
           <span style="color:${acc};white-space:nowrap">${v.tuPassed} / 20 passed · ${v.tuTime}</span>
-          <span style="color:${stg.muted};white-space:nowrap">parallel ${sec(SPAN.par)} · sequential ${sec(SPAN.seq)}</span>
+          <span style="color:${stg.muted};">parallel ${sec(SPAN.par)} · sequential ${sec(SPAN.seq)}</span>
         </div>
       </div>`;
 
@@ -360,19 +453,19 @@ class Portfolio {
       <div style="border:1px solid ${stg.line};border-radius:12px;overflow:hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid ${stg.line}">
           <span style="font:400 12px ${mono};color:${stg.muted}">Release.Pipeline · ${s.pRunning ? sec(s.pNow - this.pStart) : 'idle'}</span>
-          <div style="display:flex;gap:16px;align-items:center">
+          <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
             <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font:400 12px ${mono};color:${stg.fg2}"><input type="checkbox" .checked=${s.flaky} @change=${() => this.setState({ flaky: !s.flaky })} style="accent-color:oklch(0.78 0.14 75)"><span style="white-space:nowrap">flaky broker</span></label>
             <button @click=${this.runPipe} style="${btnOutline}">${s.pRunning ? 'running…' : 'Run pipeline ▸'}</button>
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap">
           <div style="flex:3 1 520px;min-width:0;padding:28px;overflow-x:auto">
-            <div style="position:relative;width:100%;min-width:560px;aspect-ratio:1000/320">
+            <div style="position:relative;width:100%;min-width:760px;aspect-ratio:1000/320">
               <svg viewBox="0 0 1000 320" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" aria-hidden="true">
                 ${v.pEdges.map(e => html`<path d=${e.d} fill="none" stroke=${e.color} stroke-width="1.5" vector-effect="non-scaling-stroke"></path>`)}
               </svg>
               ${v.pNodes.map(n => html`
-                <div style="position:absolute;left:${n.left};top:${n.top};width:15%;height:21.875%;box-sizing:border-box;padding:8px 10px;border-radius:7px;border:1px solid ${n.border};background:${stg.panel};overflow:hidden;display:flex;flex-direction:column;justify-content:space-between">
+                <div style="position:absolute;left:${n.left};top:${n.top};width:15%;height:21.875%;box-sizing:border-box;padding:6px;border-radius:7px;border:1px solid ${n.border};background:${stg.panel};overflow:hidden;display:flex;flex-direction:column;justify-content:space-between">
                   <div style="position:absolute;left:0;bottom:0;height:2px;width:${n.pct};background:${n.border}"></div>
                   <span style="font-size:13px;font-weight:700;white-space:nowrap">${n.label}</span>
                   <span style="font:400 10px ${mono};color:${n.subColor};white-space:nowrap">${n.sub}</span>
@@ -389,17 +482,17 @@ class Portfolio {
       <div class="demo" style="border:1px solid ${stg.line};border-radius:12px;padding:28px;display:flex;flex-direction:column;gap:24px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
           <span style="font:400 12px ${mono};color:${stg.muted}">topic "orders" · 3 partitions · consumed ${s.dkCons.reduce((a, b) => a + b, 0)}</span>
-          <div style="display:flex;gap:8px">
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
             <button @click=${this.dkBurst} style="border:0;background:${acc};color:${stg.bg};border-radius:6px;padding:8px 14px;cursor:pointer;font:500 12px ${mono};white-space:nowrap">Produce ×12</button>
             <button @click=${() => this.setState({ dkPaused: !s.dkPaused })} style="${btnOutline}">${s.dkPaused ? 'Resume consumer' : 'Pause consumer'}</button>
           </div>
         </div>
         <div style="position:relative;height:204px">
           ${v.dkParts.map(pt => html`
-            <div style="position:absolute;left:0;right:0;top:${pt.top}px;height:60px;display:flex;justify-content:space-between;align-items:center;font:400 11px ${mono}">
-              <span style="width:12%;white-space:nowrap">P${pt.i} · ${pt.prod}</span>
-              <div style="position:absolute;left:14%;right:14%;top:50%;border-top:1px dashed ${stg.line}"></div>
-              <span style="width:12%;text-align:right;white-space:nowrap;color:${pt.lagColor}">lag ${pt.lag}</span>
+            <div style="position:absolute;left:0;right:0;top:${pt.top}px;height:60px;display:flex;justify-content:space-between;align-items:center;font:400 10px ${mono}">
+              <span style="width:20%;white-space:nowrap">P${pt.i} · ${pt.prod}</span>
+              <div style="position:absolute;left:20%;right:20%;top:50%;border-top:1px dashed ${stg.line}"></div>
+              <span style="width:20%;text-align:right;white-space:nowrap;color:${pt.lagColor}">lag ${pt.lag}</span>
             </div>`)}
           ${v.dkMsgs.map(m => html`<div title=${m.key} style="position:absolute;left:${m.left};top:${m.top}px;width:40px;height:28px;border-radius:5px;background:${acc};color:${stg.bg};box-shadow:0 0 0 2px ${stg.bg};font:500 10px ${mono};box-sizing:border-box;opacity:${m.op};display:flex;align-items:center;justify-content:center;white-space:nowrap">${m.off}</div>`)}
         </div>
@@ -455,7 +548,7 @@ class Portfolio {
             <span style="display:flex;gap:8px;align-items:center"><span style="width:10px;height:10px;border-radius:2px;background:oklch(0.62 0.18 25)"></span>failed ${s.kvN.failed}</span>
             <span style="display:flex;gap:8px;align-items:center"><span style="width:10px;height:10px;border-radius:2px;box-shadow:inset 0 0 0 1px ${stg.muted}"></span>short-circuited ${s.kvN.short}</span>
           </div>
-          <label style="display:flex;gap:14px;align-items:center;font:400 12px ${mono};color:${acc}"><span style="color:${stg.fg2}">Failure rate</span><input type="range" min="0" max="100" .value=${String(s.kvFail)} @input=${e => this.setState({ kvFail: +e.target.value })} style="width:min(200px,40vw)"><span style="color:${stg.fg2};width:40px">${s.kvFail}%</span></label>
+          <label style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;font:400 12px ${mono};color:${acc}"><span style="color:${stg.fg2}">Failure rate</span><input type="range" min="0" max="100" .value=${String(s.kvFail)} @input=${e => this.setState({ kvFail: +e.target.value })} style="width:min(200px,40vw)"><span style="color:${stg.fg2};width:40px">${s.kvFail}%</span></label>
         </div>
       </div>`;
 
@@ -463,7 +556,7 @@ class Portfolio {
       <div style="border:1px solid ${stg.line};border-radius:12px;overflow:hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 24px;border-bottom:1px solid ${stg.line}">
           <span style="font:400 12px ${mono};color:${stg.muted}">BDTest report · Checkout</span>
-          <div style="display:flex;gap:16px;align-items:center">
+          <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
             <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font:400 12px ${mono};color:${stg.fg2}"><input type="checkbox" .checked=${s.bdBroken} @change=${() => { this.setState({ bdBroken: !s.bdBroken }); setTimeout(this.bdStart, 0); }} style="accent-color:oklch(0.62 0.18 25)"><span style="white-space:nowrap">introduce a bug</span></label>
             <button @click=${this.bdStart} style="${btnOutline}">Run scenarios</button>
           </div>
@@ -471,13 +564,13 @@ class Portfolio {
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))">
           ${v.bdScen.map(sc => html`
             <div style="padding:24px;display:flex;flex-direction:column;gap:16px;border-right:1px solid ${stg.line}">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-size:18px;font-weight:700;letter-spacing:-.01em">${sc.title}</span><span style="font:500 11px ${mono};padding:4px 8px;border-radius:4px;white-space:nowrap;background:${sc.pillBg};color:${sc.pillFg}">${sc.status}</span></div>
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px"><span style="font-size:18px;font-weight:700;letter-spacing:-.01em">${sc.title}</span><span style="font:500 11px ${mono};padding:4px 8px;border-radius:4px;white-space:nowrap;background:${sc.pillBg};color:${sc.pillFg}">${sc.status}</span></div>
               <div style="display:flex;flex-direction:column;gap:2px">
                 ${sc.steps.map(st => html`
                   <div style="display:grid;grid-template-columns:20px 56px minmax(0,1fr) 48px;gap:8px;align-items:baseline;padding:8px 0;font-size:15px;opacity:${st.op}">
                     <span style="font:500 12px ${mono};color:${st.color}">${st.icon}</span>
                     <span style="font:500 12px ${mono};color:${acc}">${st.kw}</span>
-                    <span>${st.text}</span>
+                    <span style="overflow-wrap:anywhere">${st.text}</span>
                     <span style="font:400 11px ${mono};color:${stg.muted};text-align:right">${st.ms}</span>
                   </div>`)}
               </div>
@@ -486,72 +579,102 @@ class Portfolio {
         </div>
       </div>`;
 
-    const demos = { tunit, modularpipelines: pipelines, dekaf, respire, kevlar, bdtest };
-
+    const relayer = () => html`
+      <div class="demo" style="padding:24px;border:1px solid ${stg.line};border-radius:12px">
+        <div class="tools">
+          <label>Handler failures
+            <select .value=${String(s.failures)} @change=${e => this.setState({ failures: Number(e.target.value), attempt: 0 })}>
+              <option value="0">None</option><option value="1">Once</option>
+              <option value="2">Twice</option><option value="3">Always</option>
+            </select>
+          </label>
+          <button style=${btnOutline} @click=${this.sendOrder}>Send order →</button>
+        </div>
+        <div class="trace" role="status">
+          <span>orders · A-1001</span>
+          ${Array.from({ length: s.attempt }, (_, i) => html`
+            <span>${i ? 'Retry after ' + [100,500][i-1] + 'ms' : 'First attempt'} · ${i < s.failures ? 'failed' : 'processed'}</span>`)}
+          ${s.attempt === 3 && s.failures === 3 ? html`<span>Dead-lettered → orders.errors</span>` : ''}
+        </div>
+        <pre>{"OrderId":"A-1001"}</pre>
+      </div>`
+    const demos = { tunit, modularpipelines: pipelines, relayer, dekaf, respire, kevlar, bdtest }
+    const stats = (stars, downloads, full = false) => html`
+      <div class="stats">
+        ${stars !== '—' ? html`<span title="GitHub stars">${icon('star')} <b>${stars}</b> ${full ? 'GitHub stars' : ''}</span>` : ''}
+        ${downloads !== '—' ? html`<span title="NuGet downloads">${icon('download')} <b>${downloads}</b> ${full ? 'NuGet downloads' : ''}</span>` : ''}
+      </div>`
     render(html`
-      <div style="min-height:100vh;background:${PG.ground};color:${PG.ink};font-family:'Schibsted Grotesk',sans-serif">
-        <header class="wrap" style="padding-top:28px;padding-bottom:28px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;font-size:15px">
-          <div style="display:flex;gap:10px;align-items:baseline"><span style="font-weight:700">Tom Longhurst</span><span style="color:${PG.muted}">Software Engineer</span></div>
-          <nav style="display:flex;gap:28px;font-family:${mono};font-size:12px"><a href="https://github.com/thomhurst">GitHub ↗</a><a href="https://www.nuget.org/profiles/thomhurst">NuGet ↗</a></nav>
-        </header>
-
-        <main>
-          <div class="wrap" style="padding-top:8px;padding-bottom:28px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px 40px;flex-wrap:wrap">
-            <h1 style="margin:0;flex:1 1 520px;max-width:760px;font-weight:800;font-size:clamp(28px,2.9vw,40px);line-height:1.05;letter-spacing:-.04em;text-wrap:balance">Open-source libraries for building, testing and running .NET.</h1>
-            <div style="display:flex;gap:32px;flex-wrap:wrap">
-              <div style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:800;font-size:32px;letter-spacing:-.04em;line-height:1">${v.totStars}</span><span style="font:400 11px ${mono};color:${PG.muted}">GitHub stars</span></div>
-              <div style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:800;font-size:32px;letter-spacing:-.04em;line-height:1">${v.totDl}</span><span style="font:400 11px ${mono};color:${PG.muted}">NuGet downloads</span></div>
-              <div style="display:flex;align-items:flex-end;font:400 11px ${mono};color:${PG.muted}">${v.statsNote}</div>
+      <header class="wrap">
+        <a class="brand" href="./">
+          <svg viewBox="0 0 13 10" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M2 0h1v1H2zM10 0h1v1h-1zM3 1h1v1H3zM9 1h1v1H9zM3 2h7v1h1v1h1v1h1v3h-2V6h-1v2H3V6H2v2H0V5h1V4h1V3h1zM3 4v2h2V4zM8 4v2h2V4zM2 8h2v1H2zM9 8h2v1H9z"/>
+          </svg>Tom Longhurst
+        </a>
+        <nav>
+          <a href="https://github.com/thomhurst" aria-label="GitHub">${icon('github')}<span>GitHub</span></a>
+          <a href="https://www.nuget.org/profiles/thomhurst" aria-label="NuGet">${icon('box')}<span>NuGet</span></a>
+          <a class="sponsor" href="https://github.com/sponsors/thomhurst" aria-label="Sponsor">${icon('heart')}<span>Sponsor</span></a>
+        </nav>
+      </header>
+      <main class="wrap">
+        <div class="hero">
+          ${projectMap(v.projects, id => {
+            this.select(id)
+            queueMicrotask(() => {
+              this.root.querySelector('[aria-selected=true]').focus({preventScroll:true})
+              this.root.querySelector('.row').scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth' })
+            })
+          })}
+          <div class="label">Software engineer</div>
+          <h1>Open source<br>for <span>.NET</span></h1>
+          <p>I build libraries for testing, shipping and running .NET applications.</p>
+          ${stats(v.totStars,v.totDl,true)}
+        </div>
+        <div class="row">
+          <h2>Projects <span>/ ${String(P.length).padStart(2,'0')}</span></h2>
+          <div class="pager">
+            <button aria-label="Previous project" @click=${() => this.move(-1)}>${icon('left')}</button>
+            <button aria-label="Next project" @click=${() => this.move(1)}>${icon('right')}</button>
+          </div>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Projects" @keydown=${this.tabKey}>
+          ${v.projects.map(p => html`
+            <button class="tile" role="tab" aria-selected=${p.on} tabindex=${p.on ? 0 : -1}
+              aria-controls="stage" style="--accent:${p.accent}" @click=${() => this.select(p.id)}>
+              ${icon(p.id)}${p.name}
+            </button>`)}
+        </div>
+        <section id="stage" class="stage" role="tabpanel" aria-label=${cur.name} style="--accent:${acc}">
+          <div class="info">
+            <div class="label">${cur.tag}</div>
+            <h2 class=${cur.name.length>10?'long':''}>${cur.name}</h2>
+            <p>${cur.blurb}</p>
+            <div class="links">
+              <a href=${cur.docs} >Documentation ${icon('external')}</a>
+              <a href=${cur.url}>${icon('github')} GitHub</a>
             </div>
+            <button class="install" @click=${async () => {
+              try {
+                await navigator.clipboard.writeText('dotnet add package ' + cur.pkg)
+                if (this.state.sel === cur.id) this.setState({ copied: true })
+              } catch { this.setState({ copied: 'error' }) }
+            }}>dotnet add package ${cur.pkg}<span aria-live="polite">${s.copied === 'error' ? 'Copy failed' : s.copied ? 'Copied ✓' : 'Copy'}</span></button>
           </div>
-
-          <div class="wrap">
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px" role="tablist" aria-label="Projects">
-              ${v.projects.map(p => html`
-                <button class="tile" role="tab" aria-selected=${p.on} aria-controls="stage" title=${p.on ? 'Open ' + p.name + ' docs' : ''} @click=${() => p.on ? location.assign(p.docs) : this.select(p.id)} style="--hov:${p.tileHover};text-align:left;cursor:pointer;border:0;border-radius:10px;padding:18px 18px 16px;background:${p.tileBg};color:${p.tileFg};display:flex;flex-direction:column;gap:14px;font-family:'Schibsted Grotesk',sans-serif;box-shadow:inset 0 0 0 1px ${p.tileRing};transition:background .2s">
-                  <div style="display:flex;justify-content:space-between;align-items:center;width:100%"><span style="width:10px;height:10px;border-radius:50%;background:${p.accent}"></span><span style="font:400 11px ${mono};opacity:.7">${p.on ? 'docs ↗' : p.num}</span></div>
-                  <span style="font-weight:700;font-size:20px;letter-spacing:-.02em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.name}</span>
-                  <div style="display:flex;justify-content:space-between;gap:8px;width:100%;font:400 11px ${mono};opacity:.7"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.tag}</span><span style="white-space:nowrap;flex-shrink:0">★ ${p.stars}</span></div>
-                </button>`)}
+          <div>
+            <div class="tools">
+              <div class="switch">
+                <button aria-pressed=${!s.code} @click=${() => this.setState({ code:false })}>${icon('play')}Demo</button>
+                <button aria-pressed=${s.code} @click=${() => this.setState({ code:true })}>${icon('code')}Code</button>
+              </div>
+              ${stats(cur.stars,cur.dl)}
             </div>
+            ${s.code ? html`<pre><code>${cur.code}</code></pre>` : demos[cur.id]()}
           </div>
-
-          <div class="wrap" style="padding-top:16px;padding-bottom:96px">
-            <section id="stage" class="stage" role="tabpanel" aria-label=${cur.name} style="background:${stg.bg};color:${stg.fg};box-shadow:inset 0 0 0 1px ${PG.stageBorder};border-radius:16px;display:flex;flex-direction:column;gap:40px;transition:background .3s">
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:32px;align-items:end">
-                <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
-                  <span style="font:400 12px ${mono};color:${acc}">${cur.num} / ${cur.tag}</span>
-                  <h2 style="margin:0;font-weight:800;font-size:${cur.name.length > 10 ? 'clamp(36px,5.6vw,80px)' : 'clamp(44px,8vw,112px)'};line-height:.85;letter-spacing:-.055em;overflow-wrap:break-word">${cur.name}</h2>
-                </div>
-                <div style="display:flex;flex-direction:column;gap:12px">
-                  <p style="margin:0;font-size:22px;line-height:1.3;font-weight:500;letter-spacing:-.01em;text-wrap:pretty">${cur.headline}</p>
-                  <p style="margin:0;font-size:15px;line-height:1.6;color:${stg.muted};text-wrap:pretty">${cur.blurb}</p>
-                </div>
-              </div>
-
-              ${demos[cur.id]()}
-
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:stretch">
-                <pre style="margin:0;background:${stg.panel};border-radius:12px;padding:24px;font:400 13px/1.7 ${mono};color:${stg.fg2};overflow:auto">${cur.code}</pre>
-                <div style="display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:8px 0">
-                  <div style="display:flex;gap:32px">
-                    <div style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:800;font-size:36px;letter-spacing:-.04em;line-height:1">${cur.stars}</span><span style="font:400 11px ${mono};color:${stg.muted}">stars</span></div>
-                    <div style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:800;font-size:36px;letter-spacing:-.04em;line-height:1">${cur.dl}</span><span style="font:400 11px ${mono};color:${stg.muted}">downloads</span></div>
-                  </div>
-                  <button @click=${() => { try { navigator.clipboard.writeText('dotnet add package ' + cur.pkg); } catch (e) {} this.setState({ copied: true }); }} style="display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid ${stg.line};background:transparent;color:${stg.fg2};border-radius:8px;padding:14px 16px;cursor:pointer;font:400 12px ${mono};text-align:left"><span style="overflow-wrap:anywhere">dotnet add package ${cur.pkg}</span><span style="color:${acc}">${s.copied ? 'copied' : 'copy'}</span></button>
-                  <div style="display:flex;gap:10px;flex-wrap:wrap">
-                    <a href=${cur.docs} style="flex:1;min-width:200px;background:${acc};color:${stg.bg};border-radius:8px;padding:18px 20px;font-weight:700;font-size:17px;display:flex;justify-content:space-between;align-items:center"><span>Explore ${cur.name}</span><span aria-hidden="true">→</span></a>
-                    <a href=${cur.url} style="border:1px solid ${stg.line};border-radius:8px;padding:18px 20px;font-weight:500;font-size:17px">GitHub ↗</a>
-                  </div>
-                  <button class="next" @click=${() => this.select(v.nxt.id)} style="--fg:${stg.fg};align-self:flex-start;border:0;background:transparent;padding:0;color:${stg.muted};cursor:pointer;font:400 12px ${mono}">Next: ${v.nxt.name} →</button>
-                </div>
-              </div>
-            </section>
-          </div>
-        </main>
-
-        <footer class="wrap" style="padding-bottom:48px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font:400 12px ${mono};color:${PG.muted}"><span>Tom Longhurst · Software Engineer</span><a href="https://github.com/sponsors/thomhurst">Sponsor on GitHub ↗</a></footer>
-      </div>`, this.root);
+        </section>
+      </main>
+      <footer class="wrap"><span>Tom Longhurst · Software Engineer</span><a href="#app" @click=${e => { e.preventDefault(); window.scrollTo(0,0) }}>Back to top ↑</a></footer>
+    `, this.root)
   }
 }
 
