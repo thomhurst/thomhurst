@@ -71,7 +71,7 @@ h1::after { content:''; display:inline-block; width:.52em; height:.1em; margin-l
 .stats svg { color:var(--violet) }
 .stats b { color:white; font-weight:500 }
 .row { margin:20px 0 18px }
-.row h2 { font-size:26px; letter-spacing:-.04em }
+.row h2, .about h2 { font-size:26px; letter-spacing:-.04em }
 .row h2 span { color:var(--violet); font:500 13px var(--mono); margin-left:6px }
 .pager { gap:8px }
 .pager button { display:grid; place-items:center; padding:8px; background:#141424 }
@@ -85,7 +85,7 @@ h1::after { content:''; display:inline-block; width:.52em; height:.1em; margin-l
 .stage .label { color:var(--accent) }
 .info h2 { margin:14px 0; font-size:clamp(40px,4vw,58px); letter-spacing:-.06em; line-height:1.05 }
 .info h2.long { font-size:clamp(26px,2.6vw,38px) }
-.info p { font-size:16px; line-height:1.6; color:#bfbed3 }
+.info p, .about p:not(.label) { font-size:16px; line-height:1.6; color:#bfbed3 }
 .links { gap:10px; margin:22px 0; font-size:14px; font-weight:700; flex-wrap:wrap }
 .links a:first-child { background:var(--accent); color:var(--ground); border-color:transparent }
 .install { display:flex; width:100%; border-top:1px solid var(--line); padding-top:18px; text-align:left; justify-content:space-between; gap:8px; overflow-wrap:anywhere; line-height:1.6 }
@@ -100,6 +100,10 @@ pre { border-radius:12px; margin:0; padding:22px; overflow:auto; font:12px/1.85 
 .trace { display:flex; flex-wrap:wrap; gap:12px; padding:24px 0; font:12px/1.6 var(--mono) }
 .trace span { border:1px solid var(--line); padding:12px; border-radius:8px }
 .trace span:last-child { color:var(--accent) }
+.about { display:grid; grid-template-columns:35% minmax(0,66ch); gap:36px; margin-bottom:52px }
+.about .label, .about p + p { margin-top:12px }
+.about a { display:inline-flex; align-items:center; gap:9px; margin-top:18px; color:var(--violet); font-weight:500 }
+.about a:hover { color:white }
 footer { border-top:1px solid var(--line); padding:28px 0; gap:16px; flex-wrap:wrap }
 @media(max-width:1100px) {
   .tabs { gap:6px }
@@ -108,7 +112,8 @@ footer { border-top:1px solid var(--line); padding:28px 0; gap:16px; flex-wrap:w
   .stage { padding:22px; gap:22px }
 }
 @media(max-width:960px) {
-  .stage { grid-template-columns:minmax(0,1fr) }
+  .stage, .about { grid-template-columns:minmax(0,1fr) }
+  .about { gap:18px; margin-bottom:36px }
   .tabs { display:flex; flex-wrap:wrap }
   .tile { flex:1 0 auto; padding:0 14px; height:48px }
   .hero p { max-width:350px }
@@ -136,7 +141,7 @@ footer { border-top:1px solid var(--line); padding:28px 0; gap:16px; flex-wrap:w
   .stats span { gap:5px }
   .label { font-size:10px }
   .row { margin:12px 0 }
-  .row h2 { font-size:22px }
+  .row h2, .about h2 { font-size:22px }
   .tabs { flex-wrap:nowrap; overflow:auto; scrollbar-width:none; padding:5px; margin:-5px }
   .tile:hover { transform:none }
   .stage { padding:18px 14px }

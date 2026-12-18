@@ -63,6 +63,7 @@ kafka.Consume(ordersTopic, consumer =>
 P.forEach(p => { p.repo = p.name; p.url = 'https://github.com/thomhurst/' + p.repo; p.docs = p.docs || 'https://' + p.id + '.tomlonghurst.dev/'; });
 
 const paths = {
+  camera:'M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0z',
   star:'M12 2l3 6.5 7 1-5 5 1 7-6-3.4-6 3.4 1-7-5-5 7-1z',
   download:'M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5',
   heart:'M12 21 3 12C-3 4 7 0 12 7c5-7 15-3 9 5z',
@@ -675,6 +676,17 @@ class Portfolio {
               ${stats(cur.stars,cur.dl)}
             </div>
             ${s.code ? html`<pre><code>${cur.code}</code></pre>` : demos[cur.id]()}
+          </div>
+        </section>
+        <section class="about" aria-labelledby="about-title">
+          <div>
+            <h2 id="about-title">About me</h2>
+            <p class="label">Kent &amp; London, UK</p>
+          </div>
+          <div>
+            <p>I’m Tom, a software engineer who builds open-source tools for .NET. Outside of work, I’m into gaming, all things Marvel and a good catch-up with friends at the pub.</p>
+            <p>I'm also into Photography</p>
+            <a href="https://www.tomlonghurst.com/">${icon('camera')}Explore my photography${icon('external')}</a>
           </div>
         </section>
       </main>
